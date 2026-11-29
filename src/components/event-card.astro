@@ -6,9 +6,11 @@ interface Props {
   event: GalleryEvent;
   photos: PhotoEntry[];
   base: string;
+  /** Position on the home page; the first cover is above the fold. */
+  index?: number;
 }
 
-const { event, photos, base } = Astro.props;
+const { event, photos, base, index = 0 } = Astro.props;
 const path = eventPath(event.type, event.year);
 const cover = photos.find((p) => p.name === event.cover) ?? photos[0];
 ---
@@ -25,7 +27,8 @@ const cover = photos.find((p) => p.name === event.cover) ?? photos[0];
         width={cover.width}
         height={cover.height}
         alt={`Portada de ${event.title}`}
-        loading="lazy"
+        loading={index === 0 ? 'eager' : 'lazy'}
+        fetchpriority={index === 0 ? 'high' : undefined}
         class="aspect-[4/3] w-full object-cover transition-opacity group-hover:opacity-90"
       />
     )

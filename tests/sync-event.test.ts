@@ -96,4 +96,20 @@ describe('syncEvent', () => {
     const put = puts.find((p) => p.Key === 'conf/2025/original/we"ird.jpg');
     expect(put.ContentDisposition).toBe('attachment; filename="boyaconf-2025-weird.jpg"');
   });
+
+  it('adds an RFC 5987 filename* for non-ASCII names', async () => {
+    await writeFile(join(dir, 'Peña.jpg'), await img(100, 100));
+    const { client, puts } = fakeR2();
+    await syncEvent(opts(client));
+    const put = puts.find((p) => p.Key === 'conf/2025/original/Peña.jpg');
+    expect(put.ContentDisposition).toBe(
+      `attachment; filename="boyaconf-2025-Pe_a.jpg"; filename*=UTF-8''boyaconf-2025-Pe%C3%B1a.jpg`,
+    );
+  });
+
+  it('skips dotfiles such as macOS AppleDouble files', async () => {
+    await writeFile(join(dir, '._b.jpg'), 'garbage');
+    const { client } = fakeR2();
+    expect((await syncEvent(opts(client))).map((e) => e.name)).toEqual(['a.JPG', 'b.jpg']);
+  });
 });

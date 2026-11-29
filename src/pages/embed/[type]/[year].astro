@@ -29,7 +29,7 @@ const first = photos[0];
 
 <Base title={`${event.title} | Boyacá Dev`} bodyClass="h-full overflow-hidden bg-(--event-color) font-sans text-white">
   <style is:inline set:html={`:root{--event-color:${event.color}}html{height:100%;overflow:hidden}`}></style>
-  <div data-viewer-root class="relative h-full touch-pan-y select-none">
+  <div data-viewer-root class="relative flex h-full touch-pan-y touch-pinch-zoom select-none items-center justify-center px-0 py-12 sm:px-20 sm:py-14">
     {first && (
       <img
         data-viewer-img
@@ -39,7 +39,7 @@ const first = photos[0];
         alt={`Foto 1 de ${photos.length}`}
         fetchpriority="high"
         decoding="async"
-        class="absolute inset-0 size-full object-contain px-16 py-14 sm:px-20"
+        class="h-auto w-auto max-h-full max-w-full object-contain"
       />
     )}
     <ViewerControls counter={`1 / ${photos.length}`} downloadHref={first?.download ?? '#'}>

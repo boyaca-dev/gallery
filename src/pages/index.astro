@@ -21,8 +21,8 @@ const events = getEvents().map((event) => ({ event, photos: getPhotos(event) }))
       <p class="mt-3 text-sm text-white/70 sm:text-base">Boyacá Dev</p>
     </header>
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {events.map(({ event, photos }) => (
-        <li><EventCard event={event} photos={photos} base={base} /></li>
+      {events.map(({ event, photos }, i) => (
+        <li><EventCard event={event} photos={photos} base={base} index={i} /></li>
       ))}
     </ul>
   </main>

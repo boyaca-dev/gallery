@@ -33,6 +33,10 @@ Otros comandos: `pnpm build`, `pnpm preview`, `pnpm test` (requiere un `pnpm bui
 3. Agrega la entrada en `src/data/events.ts` (`type`, `year`, `title`, `date`, `color`, `cover`).
 4. Haz commit del JSON generado y de `events.ts`.
 
+### Re-sincronizar fotos
+
+`pnpm photos` no actualiza los metadatos de objetos que ya existen en R2: `uploadIfMissing` los omite si el tamaño coincide. Para cambiar headers (`Content-Disposition`, `Cache-Control`) en objetos existentes, primero bórralos en R2 y vuelve a correr el comando.
+
 ## Variables de entorno
 
 | Variable | Dónde | Uso |

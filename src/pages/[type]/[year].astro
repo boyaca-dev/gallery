@@ -32,6 +32,7 @@ const photos: ViewerPhoto[] = entries.map((p) => ({
   <style is:inline set:html={`:root{--event-color:${event.color}}`}></style>
   <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
     <header class="mb-8 pl-3">
+      <a href="/" class="mb-3 inline-block text-sm font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">← Galería</a>
       <OutlinedTitle>
         <h1 class="font-display text-3xl font-bold sm:text-5xl">{event.title}</h1>
       </OutlinedTitle>
@@ -73,13 +74,21 @@ const photos: ViewerPhoto[] = entries.map((p) => ({
         viewer = null;
         setHash('');
       });
+      // Close on a click that both started and ended on empty space (the root or the dialog itself),
+      // so a swipe that ends outside the photo does not close it.
+      let downTarget: EventTarget | null = null;
+      dialog.addEventListener('pointerdown', (e) => {
+        downTarget = e.target;
+      });
       dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) dialog.close();
+        if ((e.target === dialog || e.target === root) && downTarget === e.target) dialog.close();
+        downTarget = null;
       });
       dialog.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
 
       document.querySelectorAll<HTMLAnchorElement>('[data-photo-id]').forEach((a) => {
         a.addEventListener('click', (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();
           const i = ids.indexOf(a.dataset.photoId ?? '');
           if (i !== -1) open(i);

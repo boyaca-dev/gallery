@@ -49,6 +49,12 @@ describe('indexFromHash', () => {
     expect(indexFromHash('#', ids)).toBeNull();
     expect(indexFromHash('#no-existe', ids)).toBeNull();
   });
+
+  it('decodes percent-encoded hashes and survives malformed ones', () => {
+    expect(indexFromHash('#foto%201', ['foto 1'])).toBe(0);
+    expect(() => indexFromHash('#%E0%A4%A', ['foto 1'])).not.toThrow();
+    expect(indexFromHash('#%E0%A4%A', ['foto 1'])).toBeNull();
+  });
 });
 
 describe('createViewer', () => {
@@ -68,7 +74,22 @@ describe('createViewer', () => {
     expect(img.alt).toBe('Foto 1 de 3');
     expect(img.width).toBe(1600);
     expect(img.height).toBe(1000);
+    img.dispatchEvent(new Event('load'));
     expect(root.querySelector('[data-viewer-download]')!.getAttribute('href')).toBe(photos[0].download);
+  });
+
+  it('points Descargar at the displayed photo, only after the new one loads', () => {
+    const v = createViewer(root, photos, { start: 0 });
+    const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    const link = root.querySelector('[data-viewer-download]')!;
+    img.dispatchEvent(new Event('load'));
+    expect(link.getAttribute('href')).toBe(photos[0].download);
+    v.next();
+    expect(counter(root)).toBe('2 / 3');
+    expect(link.getAttribute('href')).toBe(photos[0].download);
+    v.next();
+    img.dispatchEvent(new Event('load'));
+    expect(link.getAttribute('href')).toBe(photos[2].download);
   });
 
   it('prev wraps and ArrowRight on document advances', () => {

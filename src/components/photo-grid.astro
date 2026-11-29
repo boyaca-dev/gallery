@@ -11,11 +11,12 @@ const { photos, path, base } = Astro.props;
 ---
 
 <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-  {photos.map((p) => (
+  {photos.map((p, i) => (
     <li>
       <a
         href={`#${photoId(p.name)}`}
         data-photo-id={photoId(p.name)}
+        aria-label={`Ver foto ${i + 1} de ${photos.length}`}
         class="block overflow-hidden rounded-lg bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green"
       >
         <img

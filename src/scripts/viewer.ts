@@ -28,7 +28,12 @@ export function wrapIndex(i: number, length: number): number {
 }
 
 export function indexFromHash(hash: string, ids: string[]): number | null {
-  const id = hash.startsWith('#') ? hash.slice(1) : hash;
+  let id = hash.startsWith('#') ? hash.slice(1) : hash;
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    return null;
+  }
   if (!id) return null;
   const i = ids.indexOf(id);
   return i === -1 ? null : i;
@@ -47,6 +52,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
   function render() {
     const photo = photos[current];
     if (!photo) return;
+    // Point Descargar at the photo actually on screen: if the src changes, wait for it to load.
+    const sameSrc = img?.getAttribute('src') === photo.src;
     if (img) {
       img.src = photo.src;
       img.width = photo.width;
@@ -54,13 +61,19 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       img.alt = `Foto ${current + 1} de ${total}`;
     }
     if (counter) counter.textContent = `${current + 1} / ${total}`;
-    if (download) download.href = photo.download;
+    if (download && (!img || sameSrc)) download.href = photo.download;
     if (total > 1) {
       for (const n of new Set([wrapIndex(current + 1, total), wrapIndex(current - 1, total)])) {
         new Image().src = photos[n].src;
       }
     }
   }
+
+  // Only the latest src assignment matters: a stale load must not move the link.
+  const syncDownload = () => {
+    const photo = photos[current];
+    if (photo && download && img?.getAttribute('src') === photo.src) download.href = photo.download;
+  };
 
   function go(i: number) {
     current = wrapIndex(i, total);
@@ -100,6 +113,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
   root.addEventListener('pointerup', onUp);
   prevBtn?.addEventListener('click', prev);
   nextBtn?.addEventListener('click', next);
+  img?.addEventListener('load', syncDownload);
+  img?.addEventListener('error', syncDownload);
 
   render();
 
@@ -114,6 +129,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       root.removeEventListener('pointerup', onUp);
       prevBtn?.removeEventListener('click', prev);
       nextBtn?.removeEventListener('click', next);
+      img?.removeEventListener('load', syncDownload);
+      img?.removeEventListener('error', syncDownload);
     },
   };
 }

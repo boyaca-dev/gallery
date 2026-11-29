@@ -23,6 +23,12 @@ describe('embed /embed/conf/2025', () => {
     expect(html).toContain('1 / 226');
   });
 
+  it('opens Descargar in a new tab so the host CSP frame-src cannot block it', () => {
+    const tag = html.match(/<a\b[^>]*data-viewer-download[^>]*>/)?.[0] ?? '';
+    expect(tag).toContain('target="_blank"');
+    expect(tag).toContain('rel="noopener"');
+  });
+
   it('embeds 226 photos in the JSON blob', () => {
     const match = html.match(/<script type="application\/json" id="photos">([\s\S]*?)<\/script>/);
     expect(match).not.toBeNull();
@@ -57,6 +63,17 @@ describe('event page /conf/2025', () => {
     }
   });
 
+  it('gives every grid link an accessible name and a hash href', () => {
+    const anchors = [...html.matchAll(/<a\b[^>]*data-photo-id[^>]*>/g)].map((m) => m[0]);
+    expect(anchors).toHaveLength(226);
+    expect(anchors[0]).toContain('aria-label="Ver foto 1 de 226"');
+    for (const a of anchors) expect(a).toMatch(/href="#[^"]+"/);
+  });
+
+  it('links back to the home page', () => {
+    expect(html).toMatch(/<a[^>]*href="\/"[^>]*>← Galería<\/a>/);
+  });
+
   it('contains the lightbox dialog', () => {
     expect(html).toContain('<dialog');
   });
@@ -76,6 +93,13 @@ describe('home page /', () => {
     expect(html).toContain('href="/conf/2025"');
     expect(html).toContain('BoyaConf 2025');
     expect(html).toContain('226 fotos');
+  });
+
+  it('loads the first cover eagerly with high priority', () => {
+    const html = readFileSync(homeFile, 'utf8');
+    const first = html.match(/<img\b[^>]*>/)?.[0] ?? '';
+    expect(first).toContain('loading="eager"');
+    expect(first).toContain('fetchpriority="high"');
   });
 });
 

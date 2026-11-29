@@ -28,6 +28,17 @@ const CONTENT_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
+const encodeRfc5987 = (v: string) =>
+  encodeURIComponent(v).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/** Content-Disposition value; adds an RFC 5987 `filename*` only when the name is not pure ASCII. */
+export function contentDisposition(filename: string): string {
+  const clean = filename.replace(/["\r\n]/g, '');
+  const ascii = clean.replace(/[^\x20-\x7e]/g, '_');
+  if (ascii === clean) return `attachment; filename="${ascii}"`;
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(clean)}`;
+}
+
 function baseName(name: string): string {
   return name.slice(0, name.length - extname(name).length);
 }
@@ -47,7 +58,7 @@ function assertNoCollisions(files: string[]): void {
 export async function syncEvent(opts: SyncEventOptions): Promise<PhotoEntry[]> {
   const { dir, type, year, client, bucket, concurrency = 4, log = () => {}, stats } = opts;
   const files = (await readdir(dir))
-    .filter((f) => extname(f).toLowerCase() in CONTENT_TYPES)
+    .filter((f) => !f.startsWith('.') && extname(f).toLowerCase() in CONTENT_TYPES)
     .sort();
   assertNoCollisions(files);
 
@@ -60,11 +71,10 @@ export async function syncEvent(opts: SyncEventOptions): Promise<PhotoEntry[]> {
     const name = files[index];
     const original = await readFile(join(dir, name));
     const { width, height, medium, thumb } = await generateVariants(original);
-    const filename = downloadFilename(type, year, name).replace(/["\r\n]/g, '');
     const results = await Promise.all([
       uploadIfMissing(client, bucket, variantKey(path, 'original', name), original, {
         contentType: CONTENT_TYPES[extname(name).toLowerCase()],
-        contentDisposition: `attachment; filename="${filename}"`,
+        contentDisposition: contentDisposition(downloadFilename(type, year, name)),
       }),
       uploadIfMissing(client, bucket, variantKey(path, 'medium', name), medium, {
         contentType: 'image/webp',
