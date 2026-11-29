@@ -1,9 +1,29 @@
 ---
 import Base from '@/layouts/base.astro';
+import OutlinedTitle from '@/components/outlined-title.astro';
+import EventCard from '@/components/event-card.astro';
+import { getEvents, getPhotos, photosBaseUrl } from '@/data/index';
+
+const base = photosBaseUrl();
+const events = getEvents().map((event) => ({ event, photos: getPhotos(event) }));
 ---
 
-<Base title="Galería | Boyacá Dev">
-  <main class="p-8">
-    <h1>Galería</h1>
+<Base
+  title="Galería | Boyacá Dev"
+  description="Fotos de los eventos de la comunidad Boyacá Dev."
+  bodyClass="min-h-full bg-bycd font-sans text-white"
+>
+  <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <header class="mb-8 pl-3">
+      <OutlinedTitle>
+        <h1 class="font-display text-3xl font-bold sm:text-5xl">Galería</h1>
+      </OutlinedTitle>
+      <p class="mt-3 text-sm text-white/70 sm:text-base">Boyacá Dev</p>
+    </header>
+    <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {events.map(({ event, photos }) => (
+        <li><EventCard event={event} photos={photos} base={base} /></li>
+      ))}
+    </ul>
   </main>
 </Base>

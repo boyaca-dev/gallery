@@ -65,3 +65,44 @@ describe('event page /conf/2025', () => {
     expect(html).toMatch(/<h1[^>]*>[\s\S]*BoyaConf 2025[\s\S]*<\/h1>/);
   });
 });
+
+const homeFile = new URL('../dist/index.html', import.meta.url);
+const headersFile = new URL('../dist/_headers', import.meta.url);
+
+describe('home page /', () => {
+  it('links to the event and shows title and photo count', () => {
+    if (!existsSync(homeFile)) throw new Error('dist/index.html not found: run `pnpm build` first');
+    const html = readFileSync(homeFile, 'utf8');
+    expect(html).toContain('href="/conf/2025"');
+    expect(html).toContain('BoyaConf 2025');
+    expect(html).toContain('226 fotos');
+  });
+});
+
+describe('_headers', () => {
+  if (!existsSync(headersFile)) throw new Error('dist/_headers not found: run `pnpm build` first');
+  const text = readFileSync(headersFile, 'utf8');
+  const blocks = new Map<string, string>();
+  let current = '';
+  for (const line of text.split('\n')) {
+    if (/^\S/.test(line)) {
+      current = line.trim();
+      blocks.set(current, '');
+    } else if (current) {
+      blocks.set(current, blocks.get(current) + line.trim() + '\n');
+    }
+  }
+
+  it('denies framing site-wide', () => {
+    expect(blocks.get('/*')).toContain('X-Frame-Options: DENY');
+  });
+
+  it('allows framing only from known origins on /embed/*', () => {
+    const embed = blocks.get('/embed/*') ?? '';
+    expect(embed).toContain(
+      "Content-Security-Policy: frame-ancestors 'self' https://boyaca-dev.org https://*.boyaca-dev.org https://boyaconf.com https://*.boyaconf.com https://*.vercel.app",
+    );
+    expect(embed).toContain('! X-Frame-Options');
+    expect(embed).not.toMatch(/^X-Frame-Options/m);
+  });
+});

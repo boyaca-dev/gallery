@@ -50,3 +50,8 @@ export function downloadFilename(type: EventType, year: string, name: string): s
 export function photoId(name: string): string {
   return baseName(name);
 }
+
+/** Spanish photo count label: `1 foto`, `226 fotos`. */
+export function photoCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'foto' : 'fotos'}`;
+}

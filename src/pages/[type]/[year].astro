@@ -4,7 +4,7 @@ import OutlinedTitle from '@/components/outlined-title.astro';
 import PhotoGrid from '@/components/photo-grid.astro';
 import Lightbox from '@/components/lightbox.astro';
 import { getEvents, getPhotos, photosBaseUrl } from '@/data/index';
-import { eventPath, photoId, photoUrl } from '@/lib/photos';
+import { eventPath, photoCountLabel, photoId, photoUrl } from '@/lib/photos';
 import { jsonForScript } from '@/lib/json-script';
 import type { ViewerPhoto } from '@/scripts/viewer';
 
@@ -35,7 +35,7 @@ const photos: ViewerPhoto[] = entries.map((p) => ({
       <OutlinedTitle>
         <h1 class="font-display text-3xl font-bold sm:text-5xl">{event.title}</h1>
       </OutlinedTitle>
-      <p class="mt-3 text-sm text-white/70 sm:text-base">{event.date} · {photos.length} fotos</p>
+      <p class="mt-3 text-sm text-white/70 sm:text-base">{event.date} · {photoCountLabel(photos.length)}</p>
     </header>
     <PhotoGrid photos={entries} path={path} base={base} />
   </main>
