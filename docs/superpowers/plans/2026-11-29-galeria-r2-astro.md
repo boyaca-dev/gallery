@@ -292,7 +292,7 @@ Repo `../website`, en un PR aparte.
 
 - [ ] **Step 1: Rama en `../website`.** Leer primero `se instructions worktree`.
 - [ ] **Step 2: Apuntar las páginas al embed nuevo.** En `src/content/conf/2025/details.json` y `src/content/conf/2026/details.json`, `gallery.photos` pasa a ser `https://<proyecto>.pages.dev/embed/conf/2025`. En `vercel.json`, agregar `https://<proyecto>.pages.dev` a `frame-src` (`embedr.flickr.com` se queda, porque 2019 y 2024 siguen en Flickr).
-- [ ] **Step 3: Verificar.** `pnpm build` en `../website` debe pasar. En el preview de Vercel del PR, `/conf/2025` y `/conf/2026` deben mostrar el carrusel nuevo en "Revive el evento" / "Esto es lo que te espera", con flechas y Descargar funcionando.
+- [ ] **Step 3: Verificar.** `pnpm build` en `../website` debe pasar. En el preview de Vercel del PR, `/conf/2025` y `/conf/2026` deben mostrar el carrusel nuevo en "Revive el evento" / "Esto es lo que te espera", con flechas y Descargar funcionando. Hacer click en Descargar **dentro del iframe real**: Descargar abre en pestaña nueva (`target="_blank"`) justamente para que el `frame-src` de la web no bloquee la navegación a `r2.dev`; confirmar que baja el archivo.
 - [ ] **Step 4: Commit y PR,** solo cuando la persona lo pida. Mensaje: `feat: use own photo gallery embed for BoyaConf 2025`.
 - [ ] **Step 5: Cerrar en `gallery`**, después de mergear la web y con la confirmación de la persona:
   - Desactivar GitHub Pages: `gh api -X DELETE repos/boyaca-dev/gallery/pages`.
