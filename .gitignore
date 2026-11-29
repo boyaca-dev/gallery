@@ -20,7 +20,7 @@ pnpm-debug.log*
 .idea/
 
 # local photos (live in R2)
-photos/
+/photos/
 
 # environment variables
 .env*

@@ -22,8 +22,9 @@ function resizeTo(input: Buffer, size: number): Promise<Buffer> {
 export async function generateVariants(input: Buffer): Promise<Variants> {
   const meta = await sharp(input).metadata();
   const swap = (meta.orientation ?? 1) >= 5;
-  const width = (swap ? meta.height : meta.width) ?? 0;
-  const height = (swap ? meta.width : meta.height) ?? 0;
+  const width = swap ? meta.height : meta.width;
+  const height = swap ? meta.width : meta.height;
+  if (!width || !height) throw new Error('Could not read image dimensions');
   const [medium, thumb] = await Promise.all([
     resizeTo(input, MEDIUM_SIZE),
     resizeTo(input, THUMB_SIZE),
