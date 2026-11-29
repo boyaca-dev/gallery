@@ -13,27 +13,15 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# environment variables
-.env
-.env.production
-
 # macOS-specific files
 .DS_Store
 
 # jetbrains setting folder
 .idea/
 
-# Downloaded by a script
-src/content/coc.md
-src/content/images.json
-src/styles/font-fallbacks.css
-
-# vercel adapter
-
-
 # local photos (live in R2)
 photos/
 
-# env files
+# environment variables
 .env*
 !.env.example
