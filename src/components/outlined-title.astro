@@ -1,0 +1,22 @@
+---
+import { cx } from '@/utils/cx';
+import Outline from './logos/outline.astro';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props {
+  class?: string;
+  outlineClass?: HTMLAttributes<'svg'>['class'];
+}
+
+const { class: className, outlineClass } = Astro.props;
+---
+
+<div class={cx('relative', className)}>
+  <Outline
+    class={cx(
+      'absolute size-14 -left-2.5 -top-2 -z-1 select-none pointer-events-none',
+      outlineClass,
+    )}
+  />
+  <slot />
+</div>
