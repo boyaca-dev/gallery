@@ -1,0 +1,146 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createViewer, indexFromHash, wrapIndex, type ViewerPhoto } from '../src/scripts/viewer';
+
+const photos: ViewerPhoto[] = ['A', 'B', 'C'].map((id, i) => ({
+  id,
+  src: `https://cdn.test/medium/${id}.webp`,
+  download: `https://cdn.test/original/${id}.jpg`,
+  width: 1600 + i,
+  height: 1000 + i,
+}));
+
+function mount(): HTMLElement {
+  document.body.innerHTML = `
+    <div id="root">
+      <img data-viewer-img alt="" />
+      <button data-viewer-prev></button>
+      <button data-viewer-next></button>
+      <span data-viewer-counter></span>
+      <a data-viewer-download></a>
+    </div>`;
+  return document.getElementById('root')!;
+}
+
+const counter = (root: HTMLElement) => root.querySelector('[data-viewer-counter]')!.textContent;
+
+function key(key: string, init: KeyboardEventInit = {}) {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }));
+}
+
+function swipe(root: HTMLElement, from: number, to: number) {
+  root.dispatchEvent(new PointerEvent('pointerdown', { clientX: from, bubbles: true }));
+  root.dispatchEvent(new PointerEvent('pointerup', { clientX: to, bubbles: true }));
+}
+
+describe('wrapIndex', () => {
+  it('wraps both directions', () => {
+    expect(wrapIndex(-1, 5)).toBe(4);
+    expect(wrapIndex(5, 5)).toBe(0);
+    expect(wrapIndex(0, 1)).toBe(0);
+  });
+});
+
+describe('indexFromHash', () => {
+  const ids = ['IMG_1', 'IMG_6030'];
+  it('finds ids and rejects the rest', () => {
+    expect(indexFromHash('#IMG_6030', ids)).toBe(1);
+    expect(indexFromHash('', ids)).toBeNull();
+    expect(indexFromHash('#', ids)).toBeNull();
+    expect(indexFromHash('#no-existe', ids)).toBeNull();
+  });
+});
+
+describe('createViewer', () => {
+  let root: HTMLElement;
+  beforeEach(() => {
+    root = mount();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the start photo', () => {
+    createViewer(root, photos, { start: 0 });
+    const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    expect(counter(root)).toBe('1 / 3');
+    expect(img.getAttribute('src')).toBe(photos[0].src);
+    expect(img.alt).toBe('Foto 1 de 3');
+    expect(img.width).toBe(1600);
+    expect(img.height).toBe(1000);
+    expect(root.querySelector('[data-viewer-download]')!.getAttribute('href')).toBe(photos[0].download);
+  });
+
+  it('prev wraps and ArrowRight on document advances', () => {
+    const v = createViewer(root, photos);
+    v.prev();
+    expect(counter(root)).toBe('3 / 3');
+    key('ArrowRight');
+    expect(counter(root)).toBe('1 / 3');
+    key('ArrowLeft');
+    expect(v.index()).toBe(2);
+  });
+
+  it('ignores keys with modifiers', () => {
+    const v = createViewer(root, photos);
+    key('ArrowRight', { metaKey: true });
+    key('ArrowRight', { altKey: true });
+    key('ArrowRight', { ctrlKey: true });
+    expect(v.index()).toBe(0);
+  });
+
+  it('navigates with the buttons', () => {
+    const v = createViewer(root, photos);
+    root.querySelector<HTMLElement>('[data-viewer-next]')!.click();
+    expect(v.index()).toBe(1);
+    root.querySelector<HTMLElement>('[data-viewer-prev]')!.click();
+    expect(v.index()).toBe(0);
+  });
+
+  it('swipes with a 40px threshold', () => {
+    const v = createViewer(root, photos);
+    swipe(root, 200, 180);
+    expect(v.index()).toBe(0);
+    swipe(root, 200, 100);
+    expect(v.index()).toBe(1);
+    swipe(root, 100, 200);
+    expect(v.index()).toBe(0);
+  });
+
+  it('handles a single photo', () => {
+    const v = createViewer(root, [photos[0]]);
+    v.next();
+    expect(v.index()).toBe(0);
+    expect(counter(root)).toBe('1 / 1');
+    expect(root.querySelector<HTMLElement>('[data-viewer-prev]')!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('[data-viewer-next]')!.hidden).toBe(true);
+  });
+
+  it('calls onChange with the new index', () => {
+    const onChange = vi.fn();
+    const v = createViewer(root, photos, { onChange });
+    v.next();
+    expect(onChange).toHaveBeenLastCalledWith(1);
+  });
+
+  it('preloads neighbours', () => {
+    const srcs: string[] = [];
+    class FakeImage {
+      set src(v: string) {
+        srcs.push(v);
+      }
+    }
+    vi.stubGlobal('Image', FakeImage);
+    createViewer(root, photos, { start: 0 });
+    expect(srcs.sort()).toEqual([photos[1].src, photos[2].src].sort());
+  });
+
+  it('removes listeners on destroy', () => {
+    const v = createViewer(root, photos);
+    v.destroy();
+    key('ArrowRight');
+    swipe(root, 200, 100);
+    root.querySelector<HTMLElement>('[data-viewer-next]')!.click();
+    expect(v.index()).toBe(0);
+  });
+});
