@@ -1,0 +1,30 @@
+---
+// Modal photo viewer. The page script creates the viewer on open and destroys it on close.
+import ViewerControls from './viewer-controls.astro';
+---
+
+<dialog
+  data-lightbox
+  aria-label="Visor de fotos"
+  class="m-auto h-[calc(100dvh-1.5rem)] max-h-none w-[calc(100dvw-1.5rem)] max-w-none overflow-hidden rounded-xl border-0 bg-black p-0 text-white backdrop:bg-black/80"
+>
+  <div data-viewer-root class="relative h-full touch-pan-y select-none">
+    <img
+      data-viewer-img
+      src=""
+      alt=""
+      decoding="async"
+      class="absolute inset-0 size-full object-contain px-16 py-14 sm:px-20"
+    />
+    <ViewerControls counter="" downloadHref="#">
+      <button
+        slot="top"
+        type="button"
+        data-lightbox-close
+        class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green"
+      >
+        Cerrar
+      </button>
+    </ViewerControls>
+  </div>
+</dialog>

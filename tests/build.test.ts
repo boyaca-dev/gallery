@@ -35,3 +35,33 @@ describe('embed /embed/conf/2025', () => {
     for (const src of srcs) expect(src).not.toContain('/original/');
   });
 });
+
+const eventFile = new URL('../dist/conf/2025.html', import.meta.url);
+
+describe('event page /conf/2025', () => {
+  if (!existsSync(eventFile)) {
+    throw new Error('dist/conf/2025.html not found: run `PUBLIC_PHOTOS_BASE_URL=https://example.r2.dev pnpm build` first');
+  }
+  const html = readFileSync(eventFile, 'utf8');
+  const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  const thumbs = imgs.filter((tag) => /\ssrc="[^"]*\/thumb\//.test(tag));
+
+  it('renders 226 lazy thumbnails', () => {
+    expect(thumbs).toHaveLength(226);
+    for (const tag of thumbs) expect(tag).toContain('loading="lazy"');
+  });
+
+  it('never loads original or medium through <img src>', () => {
+    for (const tag of imgs) {
+      expect(tag).not.toMatch(/\ssrc="[^"]*\/(original|medium)\//);
+    }
+  });
+
+  it('contains the lightbox dialog', () => {
+    expect(html).toContain('<dialog');
+  });
+
+  it('puts the title in an h1', () => {
+    expect(html).toMatch(/<h1[^>]*>[\s\S]*BoyaConf 2025[\s\S]*<\/h1>/);
+  });
+});

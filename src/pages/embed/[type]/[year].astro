@@ -3,6 +3,7 @@ import Base from '@/layouts/base.astro';
 import { getEvents, getPhotos, photosBaseUrl } from '@/data/index';
 import { eventPath, photoId, photoUrl } from '@/lib/photos';
 import type { ViewerPhoto } from '@/scripts/viewer';
+import { jsonForScript } from '@/lib/json-script';
 import ViewerControls from '@/components/viewer-controls.astro';
 
 export function getStaticPaths() {
@@ -54,7 +55,7 @@ const first = photos[0];
       </a>
     </ViewerControls>
   </div>
-  <script type="application/json" id="photos" set:html={JSON.stringify(photos)} />
+  <script type="application/json" id="photos" set:html={jsonForScript(photos)} />
   <script>
     import { createViewer, type ViewerPhoto } from '@/scripts/viewer';
     const root = document.querySelector<HTMLElement>('[data-viewer-root]');

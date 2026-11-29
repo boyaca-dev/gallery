@@ -1,0 +1,33 @@
+---
+import { photoId, photoUrl, type PhotoEntry } from '@/lib/photos';
+
+interface Props {
+  photos: PhotoEntry[];
+  path: string;
+  base: string;
+}
+
+const { photos, path, base } = Astro.props;
+---
+
+<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+  {photos.map((p) => (
+    <li>
+      <a
+        href={`#${photoId(p.name)}`}
+        data-photo-id={photoId(p.name)}
+        class="block overflow-hidden rounded-lg bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green"
+      >
+        <img
+          src={photoUrl(base, path, 'thumb', p.name)}
+          width={p.width}
+          height={p.height}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="aspect-square w-full object-cover transition hover:scale-105"
+        />
+      </a>
+    </li>
+  ))}
+</ul>
