@@ -1,0 +1,10 @@
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/embed/*
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors 'self' https://boyaca-dev.org https://*.boyaca-dev.org https://boyaconf.com https://*.boyaconf.com https://*.vercel.app

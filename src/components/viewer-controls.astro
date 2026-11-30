@@ -1,0 +1,44 @@
+---
+// Shared viewer controls, wired by `createViewer` through the data-viewer-* contract.
+// Renders a frame-sized overlay grid: counter top-right, arrows on the sides,
+// download bottom-right. Pages put their own content in the `top` and `bottom` slots.
+import { cx } from '@/utils/cx';
+
+interface Props {
+  /** Initial counter text, rendered on the server so it shows before JS runs. */
+  counter: string;
+  downloadHref: string;
+  class?: string;
+}
+
+const { counter, downloadHref, class: className } = Astro.props;
+const arrow =
+  'pointer-events-auto grid size-11 place-items-center rounded-full bg-black/50 text-white backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green';
+const icon = { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' } as const;
+---
+
+<div
+  class={cx(
+    'pointer-events-none absolute inset-0 z-10 grid grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr_auto] items-center gap-x-2 px-3 py-3 sm:px-5',
+    className,
+  )}
+>
+  <div class="pointer-events-auto col-start-1 row-start-1 min-w-0 justify-self-start"><slot name="top" /></div>
+  <span data-viewer-counter class="col-start-3 row-start-1 justify-self-end text-sm tabular-nums" aria-live="polite">{counter}</span>
+  <button type="button" data-viewer-prev aria-label="Anterior" class={cx(arrow, 'col-start-1 row-start-2')}>
+    <svg viewBox="0 0 24 24" class="size-6" {...icon}><path d="m15 18-6-6 6-6"></path></svg>
+  </button>
+  <button type="button" data-viewer-next aria-label="Siguiente" class={cx(arrow, 'col-start-3 row-start-2 justify-self-end')}>
+    <svg viewBox="0 0 24 24" class="size-6" {...icon}><path d="m9 18 6-6-6-6"></path></svg>
+  </button>
+  <div class="pointer-events-auto col-start-1 row-start-3 min-w-0 justify-self-start"><slot name="bottom" /></div>
+  <a
+    data-viewer-download
+    href={downloadHref}
+    target="_blank"
+    rel="noopener"
+    class="pointer-events-auto col-start-3 row-start-3 justify-self-end rounded-full no-underline bg-bycd-green px-4 py-2 text-sm font-semibold text-bycd transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+  >
+    Descargar
+  </a>
+</div>

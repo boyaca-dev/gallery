@@ -1,0 +1,65 @@
+---
+// Modal photo viewer. The page script creates the viewer on open and destroys it on close.
+// Full-screen over a blurred backdrop: the photo on a stage, a thumbnail strip underneath.
+import ViewerControls from './viewer-controls.astro';
+
+interface Props {
+  /** Thumbnail URL per photo, in viewer order. */
+  thumbs: string[];
+}
+
+const { thumbs } = Astro.props;
+---
+
+<dialog
+  data-lightbox
+  aria-label="Visor de fotos"
+  class="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden overscroll-contain bg-transparent p-0 text-white backdrop:bg-black/85 backdrop:backdrop-blur-md"
+>
+  <div data-viewer-root class="flex h-full select-none flex-col">
+    <div
+      data-viewer-stage
+      class="relative flex min-h-0 flex-1 touch-pan-y touch-pinch-zoom items-center justify-center px-0 py-14 sm:px-20"
+    >
+      <!-- Sized as a container so the photo can fit it by its aspect ratio (see --viewer-ar) -->
+      <div data-viewer-frame class="@container-[size] flex size-full items-center justify-center">
+        <img
+          data-viewer-img
+          src=""
+          alt=""
+          decoding="async"
+          draggable="false"
+          class="aspect-(--viewer-ar) h-auto w-[min(100cqw,calc(100cqh*var(--viewer-ar)))] rounded-lg object-cover shadow-2xl shadow-black/60"
+        />
+      </div>
+      <ViewerControls counter="" downloadHref="#">
+        <button
+          slot="top"
+          type="button"
+          data-lightbox-close
+          class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur transition hover:bg-black/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green"
+        >
+          Cerrar
+        </button>
+      </ViewerControls>
+    </div>
+    <div
+      data-viewer-strip
+      class="flex shrink-0 gap-1.5 overflow-x-auto px-[calc(50%-2rem)] py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {
+        thumbs.map((src, i) => (
+          <button
+            type="button"
+            data-viewer-thumb
+            data-index={i}
+            aria-label={`Ver foto ${i + 1} de ${thumbs.length}`}
+            class="h-12 w-16 shrink-0 overflow-hidden rounded-md opacity-45 transition hover:opacity-80 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bycd-green aria-[current=true]:scale-110 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-bycd-green"
+          >
+            <img src={src} alt="" loading="lazy" decoding="async" draggable="false" class="size-full object-cover" />
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,67 @@
+---
+import Base from '@/layouts/base.astro';
+import { getEvents, getPhotos, photosBaseUrl } from '@/data/index';
+import { eventPath, photoId, photoUrl } from '@/lib/photos';
+import type { ViewerPhoto } from '@/scripts/viewer';
+import { jsonForScript } from '@/lib/json-script';
+import ViewerControls from '@/components/viewer-controls.astro';
+
+export function getStaticPaths() {
+  return getEvents().map((event) => ({
+    params: { type: event.type, year: event.year },
+    props: { event },
+  }));
+}
+
+const { event } = Astro.props;
+const base = photosBaseUrl();
+const path = eventPath(event.type, event.year);
+const entries = getPhotos(event);
+const photos: ViewerPhoto[] = entries.map((p) => ({
+  id: photoId(p.name),
+  src: photoUrl(base, path, 'medium', p.name),
+  placeholder: photoUrl(base, path, 'thumb', p.name),
+  download: photoUrl(base, path, 'original', p.name),
+  width: p.width,
+  height: p.height,
+}));
+const first = photos[0];
+---
+
+<Base title={`${event.title} | Boyacá Dev`} bodyClass="h-full overflow-hidden bg-(--event-color) font-sans text-white">
+  <style is:inline set:html={`:root{--event-color:${event.color}}html{height:100%;overflow:hidden}`}></style>
+  <div data-viewer-root class="relative flex h-full touch-pan-y touch-pinch-zoom select-none items-center justify-center px-0 py-12 sm:px-20 sm:py-14">
+    {first && (
+      <img
+        data-viewer-img
+        src={first.src}
+        width={first.width}
+        height={first.height}
+        alt={`Foto 1 de ${photos.length}`}
+        fetchpriority="high"
+        decoding="async"
+        draggable="false"
+        class="h-auto w-auto max-h-full max-w-full object-contain"
+      />
+    )}
+    <ViewerControls counter={`1 / ${photos.length}`} downloadHref={first?.download ?? '#'}>
+      <h1 slot="top" class="truncate font-display text-base font-bold sm:text-xl">{event.title}</h1>
+      <a
+        slot="bottom"
+        href={`/${path}`}
+        target="_blank"
+        rel="noopener"
+        class="text-sm font-medium underline-offset-4 hover:underline"
+      >
+        Ver galería completa
+      </a>
+    </ViewerControls>
+  </div>
+  <script type="application/json" id="photos" set:html={jsonForScript(photos)} />
+  <script>
+    import { createViewer, type ViewerPhoto } from '@/scripts/viewer';
+    const root = document.querySelector<HTMLElement>('[data-viewer-root]');
+    const data = document.getElementById('photos')?.textContent;
+    if (root && data) createViewer(root, JSON.parse(data) as ViewerPhoto[], { keyboardTarget: document });
+  </script>
+</Base>

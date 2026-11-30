@@ -1,0 +1,40 @@
+---
+import { eventPath, photoCountLabel, photoUrl, type PhotoEntry } from '@/lib/photos';
+import type { GalleryEvent } from '@/data/events';
+
+interface Props {
+  event: GalleryEvent;
+  photos: PhotoEntry[];
+  base: string;
+  /** Position on the home page; the first cover is above the fold. */
+  index?: number;
+}
+
+const { event, photos, base, index = 0 } = Astro.props;
+const path = eventPath(event.type, event.year);
+const cover = photos.find((p) => p.name === event.cover) ?? photos[0];
+---
+
+<a
+  href={`/${path}`}
+  style={`background-color:${event.color}`}
+  class="group block overflow-hidden rounded-2xl text-white shadow-lg transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+>
+  {
+    cover && (
+      <img
+        src={photoUrl(base, path, 'thumb', cover.name)}
+        width={cover.width}
+        height={cover.height}
+        alt={`Portada de ${event.title}`}
+        loading={index === 0 ? 'eager' : 'lazy'}
+        fetchpriority={index === 0 ? 'high' : undefined}
+        class="aspect-[4/3] w-full object-cover transition-opacity group-hover:opacity-90"
+      />
+    )
+  }
+  <div class="p-4">
+    <h2 class="font-display text-xl font-bold">{event.title}</h2>
+    <p class="mt-1 text-sm text-white/70">{event.date} · {photoCountLabel(photos.length)}</p>
+  </div>
+</a>

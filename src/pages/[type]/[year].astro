@@ -1,0 +1,108 @@
+---
+import Base from '@/layouts/base.astro';
+import OutlinedTitle from '@/components/outlined-title.astro';
+import PhotoGrid from '@/components/photo-grid.astro';
+import Lightbox from '@/components/lightbox.astro';
+import { getEvents, getPhotos, photosBaseUrl } from '@/data/index';
+import { eventPath, photoCountLabel, photoId, photoUrl } from '@/lib/photos';
+import { jsonForScript } from '@/lib/json-script';
+import type { ViewerPhoto } from '@/scripts/viewer';
+
+export function getStaticPaths() {
+  return getEvents().map((event) => ({
+    params: { type: event.type, year: event.year },
+    props: { event },
+  }));
+}
+
+const { event } = Astro.props;
+const base = photosBaseUrl();
+const path = eventPath(event.type, event.year);
+const entries = getPhotos(event);
+const photos: ViewerPhoto[] = entries.map((p) => ({
+  id: photoId(p.name),
+  src: photoUrl(base, path, 'medium', p.name),
+  placeholder: photoUrl(base, path, 'thumb', p.name),
+  download: photoUrl(base, path, 'original', p.name),
+  width: p.width,
+  height: p.height,
+}));
+---
+
+<Base title={`${event.title} | Boyacá Dev`} bodyClass="min-h-full bg-(--event-color) font-sans text-white">
+  <style is:inline set:html={`:root{--event-color:${event.color}}`}></style>
+  <main class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <header class="mb-8 pl-3">
+      <a href="/" class="mb-3 inline-block text-sm font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">← Galería</a>
+      <OutlinedTitle>
+        <h1 class="font-display text-3xl font-bold sm:text-5xl">{event.title}</h1>
+      </OutlinedTitle>
+      <p class="mt-3 text-sm text-white/70 sm:text-base">{event.date} · {photoCountLabel(photos.length)}</p>
+    </header>
+    <PhotoGrid photos={entries} path={path} base={base} />
+  </main>
+  <Lightbox thumbs={photos.map((p) => p.placeholder ?? p.src)} />
+  <script type="application/json" id="photos" set:html={jsonForScript(photos)} />
+  <script>
+    import { createViewer, indexFromHash, type Viewer, type ViewerPhoto } from '@/scripts/viewer';
+
+    const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const root = dialog?.querySelector<HTMLElement>('[data-viewer-root]');
+    const data = document.getElementById('photos')?.textContent;
+
+    if (dialog && root && data) {
+      const photos = JSON.parse(data) as ViewerPhoto[];
+      const ids = photos.map((p) => p.id);
+      let viewer: Viewer | null = null;
+
+      const setHash = (hash: string) =>
+        history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
+
+      function open(index: number) {
+        if (!dialog || !root) return;
+        // Open first so the thumbnail strip has a layout to centre the current photo in.
+        if (!dialog.open) dialog.showModal();
+        viewer?.destroy();
+        viewer = createViewer(root, photos, {
+          start: index,
+          keyboardTarget: document,
+          onChange: (i) => setHash(`#${photos[i].id}`),
+        });
+        setHash(`#${photos[viewer.index()].id}`);
+      }
+
+      dialog.addEventListener('close', () => {
+        viewer?.destroy();
+        viewer = null;
+        setHash('');
+      });
+      // Close on a click on empty space (the stage around the photo, the root or the dialog itself)
+      // that started there too and barely moved, so swipes and drags never close it.
+      const stage = dialog.querySelector('[data-viewer-stage]');
+      const frame = dialog.querySelector('[data-viewer-frame]');
+      const isEmpty = (t: EventTarget | null) => t === dialog || t === root || t === stage || t === frame;
+      let down: { target: EventTarget | null; x: number; y: number } | null = null;
+      dialog.addEventListener('pointerdown', (e) => {
+        down = { target: e.target, x: e.clientX, y: e.clientY };
+      });
+      dialog.addEventListener('click', (e) => {
+        const still = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10;
+        if (isEmpty(e.target) && down?.target === e.target && still) dialog.close();
+        down = null;
+      });
+      dialog.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-photo-id]').forEach((a) => {
+        a.addEventListener('click', (e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          const i = ids.indexOf(a.dataset.photoId ?? '');
+          if (i !== -1) open(i);
+        });
+      });
+
+      const initial = indexFromHash(location.hash, ids);
+      if (initial !== null) open(initial);
+    }
+  </script>
+</Base>
