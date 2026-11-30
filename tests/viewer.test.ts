@@ -92,6 +92,73 @@ describe('createViewer', () => {
     expect(link.getAttribute('href')).toBe(photos[2].download);
   });
 
+  describe('with placeholders', () => {
+    const withThumbs: ViewerPhoto[] = photos.map((p) => ({ ...p, placeholder: `https://cdn.test/thumb/${p.id}.webp` }));
+    let loaders: { src: string; onload: (() => void) | null }[];
+
+    beforeEach(() => {
+      loaders = [];
+      class FakeImage {
+        onload: (() => void) | null = null;
+        private _src = '';
+        get src() {
+          return this._src;
+        }
+        set src(v: string) {
+          this._src = v;
+          loaders.push(this);
+        }
+      }
+      vi.stubGlobal('Image', FakeImage);
+    });
+
+    const loadFull = (src: string) => loaders.find((l) => l.src === src && l.onload)?.onload?.();
+
+    it('reopening on another photo never shows the previous one', () => {
+      const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+      createViewer(root, withThumbs, { start: 0 }).destroy();
+      loadFull(withThumbs[0].src);
+      expect(img.getAttribute('src')).toBe(withThumbs[0].src);
+      createViewer(root, withThumbs, { start: 1 });
+      expect(img.getAttribute('src')).toBe(withThumbs[1].placeholder);
+    });
+
+    it('swaps the placeholder for the full photo once it loads', () => {
+      const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+      const link = root.querySelector('[data-viewer-download]')!;
+      createViewer(root, withThumbs, { start: 0 });
+      expect(img.getAttribute('src')).toBe(withThumbs[0].placeholder);
+      expect(link.getAttribute('href')).toBe(withThumbs[0].download);
+      loadFull(withThumbs[0].src);
+      expect(img.getAttribute('src')).toBe(withThumbs[0].src);
+    });
+
+    it('ignores a full-size load that arrives after navigating away', () => {
+      const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+      const v = createViewer(root, withThumbs, { start: 0 });
+      v.next();
+      loadFull(withThumbs[0].src);
+      expect(img.getAttribute('src')).toBe(withThumbs[1].placeholder);
+    });
+
+    it('shows an already-loaded photo directly, without the placeholder', () => {
+      const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+      const v = createViewer(root, withThumbs, { start: 0 });
+      loadFull(withThumbs[0].src);
+      v.next();
+      v.prev();
+      expect(img.getAttribute('src')).toBe(withThumbs[0].src);
+    });
+
+    it('shows a preloaded neighbour directly, without the placeholder', () => {
+      const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+      const v = createViewer(root, withThumbs, { start: 0 });
+      loadFull(withThumbs[1].src);
+      v.next();
+      expect(img.getAttribute('src')).toBe(withThumbs[1].src);
+    });
+  });
+
   it('prev wraps and ArrowRight on document advances', () => {
     const v = createViewer(root, photos);
     v.prev();

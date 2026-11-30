@@ -20,6 +20,7 @@ const entries = getPhotos(event);
 const photos: ViewerPhoto[] = entries.map((p) => ({
   id: photoId(p.name),
   src: photoUrl(base, path, 'medium', p.name),
+  placeholder: photoUrl(base, path, 'thumb', p.name),
   download: photoUrl(base, path, 'original', p.name),
   width: p.width,
   height: p.height,

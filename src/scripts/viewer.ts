@@ -4,6 +4,8 @@ export interface ViewerPhoto {
   download: string;
   width: number;
   height: number;
+  /** Small, usually cached version shown at once while `src` loads, so the previous photo never lingers. */
+  placeholder?: string;
 }
 
 export interface ViewerOptions {
@@ -48,23 +50,46 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
   const keyTarget = opts.keyboardTarget ?? document;
   const total = photos.length;
   let current = wrapIndex(opts.start ?? 0, total);
+  // Full-size srcs known to be decoded, so revisiting them skips the placeholder.
+  const loaded = new Set<string>();
+
+  function showFull(photo: ViewerPhoto) {
+    if (!img) return;
+    if (!photo.placeholder || loaded.has(photo.src)) {
+      img.src = photo.src;
+      return;
+    }
+    // Swapping `src` keeps the previous bitmap on screen until the new one arrives, so show the
+    // same photo's placeholder right away and switch once the full size is ready.
+    img.src = photo.placeholder;
+    const full = new Image();
+    full.onload = () => {
+      loaded.add(photo.src);
+      if (photos[current] === photo) img.src = photo.src;
+    };
+    full.src = photo.src;
+  }
 
   function render() {
     const photo = photos[current];
     if (!photo) return;
-    // Point Descargar at the photo actually on screen: if the src changes, wait for it to load.
+    // Point Descargar at the photo actually on screen: without a placeholder the old src lingers
+    // until the new one loads, so wait for it.
     const sameSrc = img?.getAttribute('src') === photo.src;
     if (img) {
-      img.src = photo.src;
+      if (!sameSrc) showFull(photo);
       img.width = photo.width;
       img.height = photo.height;
       img.alt = `Foto ${current + 1} de ${total}`;
     }
     if (counter) counter.textContent = `${current + 1} / ${total}`;
-    if (download && (!img || sameSrc)) download.href = photo.download;
+    if (download && (!img || sameSrc || photo.placeholder)) download.href = photo.download;
     if (total > 1) {
       for (const n of new Set([wrapIndex(current + 1, total), wrapIndex(current - 1, total)])) {
-        new Image().src = photos[n].src;
+        const pre = new Image();
+        const { src } = photos[n];
+        pre.onload = () => loaded.add(src);
+        pre.src = src;
       }
     }
   }
