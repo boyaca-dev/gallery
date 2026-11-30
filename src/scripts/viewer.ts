@@ -83,6 +83,9 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       if (!sameSrc) showFull(photo);
       img.width = photo.width;
       img.height = photo.height;
+      // Lets CSS size the photo from its proportions, not from the resolution of the file loaded,
+      // so the small placeholder and the full image take exactly the same space.
+      img.style.setProperty('--viewer-ar', String(photo.width / photo.height));
       img.alt = `Foto ${current + 1} de ${total}`;
     }
     if (counter) counter.textContent = `${current + 1} / ${total}`;

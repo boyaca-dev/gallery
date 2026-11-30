@@ -207,6 +207,14 @@ describe('createViewer', () => {
     });
   });
 
+  it('exposes the photo aspect ratio so its on-screen size never depends on the file loaded', () => {
+    const v = createViewer(root, photos, { start: 0 });
+    const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    expect(img.style.getPropertyValue('--viewer-ar')).toBe(String(photos[0].width / photos[0].height));
+    v.next();
+    expect(img.style.getPropertyValue('--viewer-ar')).toBe(String(photos[1].width / photos[1].height));
+  });
+
   it('prevents the native image drag so a mouse drag only swipes', () => {
     const v = createViewer(root, photos);
     const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;

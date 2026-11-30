@@ -21,14 +21,17 @@ const { thumbs } = Astro.props;
       data-viewer-stage
       class="relative flex min-h-0 flex-1 touch-pan-y touch-pinch-zoom items-center justify-center px-0 py-14 sm:px-20"
     >
-      <img
-        data-viewer-img
-        src=""
-        alt=""
-        decoding="async"
-        draggable="false"
-        class="h-auto max-h-full w-auto max-w-full rounded-lg object-contain shadow-2xl shadow-black/60"
-      />
+      <!-- Sized as a container so the photo can fit it by its aspect ratio (see --viewer-ar) -->
+      <div data-viewer-frame class="@container-[size] flex size-full items-center justify-center">
+        <img
+          data-viewer-img
+          src=""
+          alt=""
+          decoding="async"
+          draggable="false"
+          class="aspect-(--viewer-ar) h-auto w-[min(100cqw,calc(100cqh*var(--viewer-ar)))] rounded-lg object-cover shadow-2xl shadow-black/60"
+        />
+      </div>
       <ViewerControls counter="" downloadHref="#">
         <button
           slot="top"

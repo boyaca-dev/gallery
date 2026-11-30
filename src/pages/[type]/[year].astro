@@ -79,7 +79,8 @@ const photos: ViewerPhoto[] = entries.map((p) => ({
       // Close on a click on empty space (the stage around the photo, the root or the dialog itself)
       // that started there too and barely moved, so swipes and drags never close it.
       const stage = dialog.querySelector('[data-viewer-stage]');
-      const isEmpty = (t: EventTarget | null) => t === dialog || t === root || t === stage;
+      const frame = dialog.querySelector('[data-viewer-frame]');
+      const isEmpty = (t: EventTarget | null) => t === dialog || t === root || t === stage || t === frame;
       let down: { target: EventTarget | null; x: number; y: number } | null = null;
       dialog.addEventListener('pointerdown', (e) => {
         down = { target: e.target, x: e.clientX, y: e.clientY };
