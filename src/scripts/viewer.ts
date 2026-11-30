@@ -47,6 +47,9 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
   const nextBtn = root.querySelector<HTMLElement>('[data-viewer-next]');
   const counter = root.querySelector<HTMLElement>('[data-viewer-counter]');
   const download = root.querySelector<HTMLAnchorElement>('[data-viewer-download]');
+  const strip = root.querySelector<HTMLElement>('[data-viewer-strip]');
+  const thumbs = strip ? [...strip.querySelectorAll<HTMLElement>('[data-viewer-thumb]')] : [];
+  let stripPlaced = false;
   const keyTarget = opts.keyboardTarget ?? document;
   const total = photos.length;
   let current = wrapIndex(opts.start ?? 0, total);
@@ -83,6 +86,7 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       img.alt = `Foto ${current + 1} de ${total}`;
     }
     if (counter) counter.textContent = `${current + 1} / ${total}`;
+    markThumb();
     if (download && (!img || sameSrc || photo.placeholder)) download.href = photo.download;
     if (total > 1) {
       for (const n of new Set([wrapIndex(current + 1, total), wrapIndex(current - 1, total)])) {
@@ -93,6 +97,31 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       }
     }
   }
+
+  // Highlight the current thumbnail and centre it in the strip (jump on first render, glide after).
+  function markThumb() {
+    if (!strip) return;
+    thumbs.forEach((t, i) => {
+      if (i === current) t.setAttribute('aria-current', 'true');
+      else t.removeAttribute('aria-current');
+    });
+    const t = thumbs[current];
+    if (!t) return;
+    strip.scrollTo?.({
+      left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2,
+      behavior: stripPlaced ? 'smooth' : 'instant',
+    });
+    stripPlaced = true;
+  }
+
+  const onThumb = (e: Event) => {
+    const t = (e.target as Element | null)?.closest<HTMLElement>('[data-viewer-thumb]');
+    const i = Number(t?.dataset.index);
+    if (t && Number.isInteger(i)) go(i);
+  };
+
+  // The browser's native image drag swallows the pointer events a mouse swipe needs.
+  const onDragStart = (e: Event) => e.preventDefault();
 
   // Only the latest src assignment matters: a stale load must not move the link.
   const syncDownload = () => {
@@ -117,6 +146,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
 
   let startX: number | null = null;
   const onDown = (e: Event) => {
+    // The strip scrolls on its own; dragging it must not change the photo.
+    if ((e.target as Element | null)?.closest?.('[data-viewer-strip]')) return;
     startX = (e as PointerEvent).clientX;
   };
   const onUp = (e: Event) => {
@@ -140,6 +171,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
   nextBtn?.addEventListener('click', next);
   img?.addEventListener('load', syncDownload);
   img?.addEventListener('error', syncDownload);
+  strip?.addEventListener('click', onThumb);
+  root.addEventListener('dragstart', onDragStart);
 
   render();
 
@@ -156,6 +189,8 @@ export function createViewer(root: HTMLElement, photos: ViewerPhoto[], opts: Vie
       nextBtn?.removeEventListener('click', next);
       img?.removeEventListener('load', syncDownload);
       img?.removeEventListener('error', syncDownload);
+      strip?.removeEventListener('click', onThumb);
+      root.removeEventListener('dragstart', onDragStart);
     },
   };
 }

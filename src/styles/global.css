@@ -149,6 +149,11 @@
 
 @layer base {
 
+  /* Keep the page still behind an open modal (the photo lightbox) */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   html,
   body {
     scroll-behavior: smooth;

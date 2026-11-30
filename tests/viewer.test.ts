@@ -159,6 +159,66 @@ describe('createViewer', () => {
     });
   });
 
+  describe('with a thumbnail strip', () => {
+    function mountStrip(): HTMLElement {
+      document.body.innerHTML = `
+        <div id="root">
+          <img data-viewer-img alt="" />
+          <div data-viewer-strip>
+            ${photos.map((_, i) => `<button data-viewer-thumb data-index="${i}"><img alt="" /></button>`).join('')}
+          </div>
+        </div>`;
+      return document.getElementById('root')!;
+    }
+    const current = (r: HTMLElement) =>
+      [...r.querySelectorAll('[data-viewer-thumb]')].findIndex((t) => t.getAttribute('aria-current') === 'true');
+
+    it('marks only the current thumbnail', () => {
+      const r = mountStrip();
+      const v = createViewer(r, photos, { start: 1 });
+      expect(current(r)).toBe(1);
+      v.next();
+      expect(current(r)).toBe(2);
+      expect(r.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    });
+
+    it('jumps to a thumbnail when clicked, including on its image', () => {
+      const r = mountStrip();
+      const v = createViewer(r, photos, { start: 0 });
+      r.querySelectorAll<HTMLElement>('[data-viewer-thumb] img')[2].click();
+      expect(v.index()).toBe(2);
+    });
+
+    it('does not swipe when the drag happens on the strip', () => {
+      const r = mountStrip();
+      const v = createViewer(r, photos, { start: 0 });
+      const strip = r.querySelector<HTMLElement>('[data-viewer-strip]')!;
+      strip.dispatchEvent(new PointerEvent('pointerdown', { clientX: 200, bubbles: true }));
+      strip.dispatchEvent(new PointerEvent('pointerup', { clientX: 100, bubbles: true }));
+      expect(v.index()).toBe(0);
+    });
+
+    it('stops listening to the strip on destroy', () => {
+      const r = mountStrip();
+      const v = createViewer(r, photos, { start: 0 });
+      v.destroy();
+      r.querySelectorAll<HTMLElement>('[data-viewer-thumb]')[2].click();
+      expect(v.index()).toBe(0);
+    });
+  });
+
+  it('prevents the native image drag so a mouse drag only swipes', () => {
+    const v = createViewer(root, photos);
+    const img = root.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    const drag = new Event('dragstart', { bubbles: true, cancelable: true });
+    img.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+    v.destroy();
+    const after = new Event('dragstart', { bubbles: true, cancelable: true });
+    img.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
   it('prev wraps and ArrowRight on document advances', () => {
     const v = createViewer(root, photos);
     v.prev();

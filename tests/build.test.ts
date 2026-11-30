@@ -52,9 +52,13 @@ describe('event page /conf/2025', () => {
   const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
   const thumbs = imgs.filter((tag) => /\ssrc="[^"]*\/thumb\//.test(tag));
 
-  it('renders 226 lazy thumbnails', () => {
-    expect(thumbs).toHaveLength(226);
+  it('renders 226 lazy thumbnails in the grid and 226 in the lightbox strip', () => {
+    // Grid + strip; the strip lives in a closed <dialog>, so its lazy images wait until it opens.
+    expect(thumbs).toHaveLength(452);
     for (const tag of thumbs) expect(tag).toContain('loading="lazy"');
+    const strip = html.match(/<div[^>]*data-viewer-strip[^>]*>([\s\S]*?)<\/dialog>/)?.[1] ?? '';
+    expect(strip.match(/data-viewer-thumb/g)).toHaveLength(226);
+    expect(strip).toContain('data-index="225"');
   });
 
   it('never loads original or medium through <img src>', () => {
